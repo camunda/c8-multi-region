@@ -114,9 +114,11 @@ on:
         secrets:
             VAULT_ADDR:
                 required: true
-            VAULT_ROLE_ID:
+            VAULT_JWT_PATH:
                 required: true
-            VAULT_SECRET_ID:
+            VAULT_JWT_ROLE:
+                required: true
+            VAULT_JWT_AUDIENCE:
                 required: true
 
 permissions:
@@ -287,9 +289,10 @@ jobs:
               uses: hashicorp/vault-action@4c06c5ccf5c0761b6029f56cfb1dcf5565918a3b # v3
               with:
                   url: ${{ secrets.VAULT_ADDR }}
-                  method: approle
-                  roleId: ${{ secrets.VAULT_ROLE_ID }}
-                  secretId: ${{ secrets.VAULT_SECRET_ID }}
+                  method: jwt
+                  path: ${{ secrets.VAULT_JWT_PATH }}
+                  role: ${{ secrets.VAULT_JWT_ROLE }}
+                  jwtGithubAudience: ${{ secrets.VAULT_JWT_AUDIENCE }}
                   secrets: |
                       secret/data/products/infrastructure-experience/ci/common AWS_ACCESS_KEY | S3_BACKUP_ACCESS_KEY;
                       secret/data/products/infrastructure-experience/ci/common AWS_SECRET_KEY | S3_BACKUP_SECRET_KEY;
