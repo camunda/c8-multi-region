@@ -27,6 +27,9 @@ env:
 
 jobs:
     cluster-creation:
+        permissions:
+            contents: read
+            id-token: write
         runs-on: ubuntu-latest
         timeout-minutes: 60
         if: github.event_name == 'schedule' || contains(github.head_ref, 'SNAPSHOT')
@@ -64,6 +67,9 @@ jobs:
                   rm -rf ~/.aws/credentials
 
     cluster-configuration:
+        permissions:
+            contents: read
+            id-token: write
         runs-on: ubuntu-latest
         timeout-minutes: 30
         if: github.event_name == 'schedule' || contains(github.head_ref, 'SNAPSHOT')
@@ -192,6 +198,9 @@ jobs:
         secrets: inherit
 
     tf-teardown:
+        permissions:
+            contents: read
+            id-token: write
         runs-on: ubuntu-latest
         timeout-minutes: 60
         needs:
