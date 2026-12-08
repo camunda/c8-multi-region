@@ -30,10 +30,12 @@ Please pin GitHub action, if you need you can use [pin-github-action](https://gi
 ### Cluster Setup
 
 1. Ensure AWS is setup with the profile `infraex`. Otherwise overwrite with `AWS_PROFILE` to e.g. `default`.
-2. Export `TESTS_TF_BINARY_NAME` to `terraform` if you don't want to use Tofu.
+2. Export `TESTS_TF_BINARY_NAME` to `terraform` if you don't want to use Tofu. The committed `.terraform.lock.hcl` lists `registry.terraform.io` providers, so use Terraform (as the nightly does) to keep it unchanged. Tofu may add `registry.opentofu.org` entries and rewrite the file.
 3. Adjust the AWS regions in `aws/dual-region/terraform/variables.tf`. The defaults are cleaned up nightly in InfraEx.
 4. Ensure to export `CLUSTER_NAME` and `BACKUP_NAME` with custom values as the default `nightly` is cleaned up in InfraEx.
-5. Ensure to remove any temporary terraform files from `aws/dual-region/terraform` alternatively run `terraform init -upgrade`
+5. Ensure to remove any temporary terraform files from `aws/dual-region/terraform` alternatively run `terraform init`.
+   Only run `terraform init -upgrade` to update the committed `aws/dual-region/terraform/.terraform.lock.hcl` on purpose, and commit the result.
+   The EKS module comes from `camunda-deployment-references` `main`. If it raises a provider constraint above the locked version, `init` fails with a lock mismatch and the nightly stops. Run `terraform init -upgrade` once and commit the new lock.
 6. Go into `test` and run the following to execute terraform, alternatively, you can also run it manually from within terraform:
 
 ```bash
