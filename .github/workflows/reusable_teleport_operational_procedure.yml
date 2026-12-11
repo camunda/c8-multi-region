@@ -244,18 +244,49 @@ jobs:
                   cache-dependency-path: ./test/go.sum
 
             - name: Set up Teleport
-              uses: teleport-actions/setup@a820ebbf1bc1a496efca348ad21042d6e8df73a6 # v1
-              with:
+              env:
                   # renovate: datasource=custom.teleport-camunda depName=teleport
-                  version: 18.11.6
+                  TELEPORT_VERSION: 18.11.6
+              run: |
+                  set -euo pipefail
+                  archive="teleport-v${TELEPORT_VERSION}-linux-amd64-bin.tar.gz"
+                  curl -fsSL --retry 3 -o "$RUNNER_TEMP/$archive" "https://cdn.teleport.dev/$archive"
+                  curl -fsSL --retry 3 -o "$RUNNER_TEMP/$archive.sha256" "https://cdn.teleport.dev/$archive.sha256"
+                  (cd "$RUNNER_TEMP" && sha256sum --check "$archive.sha256")
+                  mkdir -p "$RUNNER_TEMP/teleport-bin"
+                  tar -xzf "$RUNNER_TEMP/$archive" -C "$RUNNER_TEMP/teleport-bin" --strip-components=1
+                  echo "$RUNNER_TEMP/teleport-bin" >> "$GITHUB_PATH"
 
             - name: Authenticate with Teleport
-              uses: teleport-actions/auth-k8s@d45dc8f8d215c23519c9d87095ac5de98796bfdc # v2
-              with:
-                  proxy: camunda.teleport.sh:443
-                  token: infra-ci-prod-github-action-infraex
-                  kubernetes-cluster: camunda-ci-eks
-                  certificate-ttl: 3h # Set a TTL for the certificate matching the job duration (worst case)
+              env:
+                  TELEPORT_PROXY: camunda.teleport.sh:443
+                  TELEPORT_TOKEN: infra-ci-prod-github-action-infraex
+                  TELEPORT_KUBERNETES_CLUSTER: camunda-ci-eks
+                  TELEPORT_CERTIFICATE_TTL: 3h # Set a TTL for the certificate matching the job duration (worst case)
+              run: |
+                  set -euo pipefail
+                  tbot_dir="$(mktemp -d "$RUNNER_TEMP/tbot.XXXXXX")"
+                  cat > "$tbot_dir/bot-config.yaml" <<TBOT
+                  version: v2
+                  proxy_server: ${TELEPORT_PROXY}
+                  oneshot: true
+                  certificate_ttl: ${TELEPORT_CERTIFICATE_TTL}
+                  onboarding:
+                    join_method: github
+                    token: ${TELEPORT_TOKEN}
+                  storage:
+                    type: memory
+                  outputs:
+                    - type: kubernetes
+                      destination:
+                        type: directory
+                        symlinks: try-secure
+                        path: ${tbot_dir}/out
+                      kubernetes_cluster: ${TELEPORT_KUBERNETES_CLUSTER}
+                  TBOT
+                  # TELEPORT_PROXY would conflict with the proxy_server of the configuration file
+                  env -u TELEPORT_PROXY tbot start -c "$tbot_dir/bot-config.yaml"
+                  echo "KUBECONFIG=$tbot_dir/out/kubeconfig.yaml" >> "$GITHUB_ENV"
 
             - name: Write kubeconfig file
               id: write-kubeconfig
