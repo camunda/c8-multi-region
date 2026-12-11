@@ -81,9 +81,11 @@ on:
         secrets:
             VAULT_ADDR:
                 required: true
-            VAULT_ROLE_ID:
+            VAULT_JWT_PATH:
                 required: true
-            VAULT_SECRET_ID:
+            VAULT_JWT_ROLE:
+                required: true
+            VAULT_JWT_AUDIENCE:
                 required: true
 
 permissions:
@@ -172,15 +174,11 @@ jobs:
               with:
                   secrets: ${{ toJSON(secrets) }}
 
-            - name: Set up Teleport
-              uses: teleport-actions/setup@a820ebbf1bc1a496efca348ad21042d6e8df73a6 # v1
+            - name: Set up Teleport and authenticate
+              uses: camunda/infraex-common-config/.github/actions/teleport-tbot@22dea12882f57c4d83f9b3eef71feea1c1760f2d # feat/shared-composites
               with:
                   # renovate: datasource=docker depName=public.ecr.aws/gravitational/teleport-ent-distroless
                   version: 17.4.10
-
-            - name: Authenticate with Teleport
-              uses: teleport-actions/auth-k8s@d45dc8f8d215c23519c9d87095ac5de98796bfdc # v2
-              with:
                   proxy: camunda.teleport.sh:443
                   token: infra-ci-prod-github-action-infraex
                   kubernetes-cluster: camunda-ci-eks
@@ -213,12 +211,12 @@ jobs:
 
             - name: Import Secrets
               id: secrets
-              uses: hashicorp/vault-action@4c06c5ccf5c0761b6029f56cfb1dcf5565918a3b # v3
+              uses: camunda/infraex-common-config/.github/actions/vault-secrets@cf0cf335977ced8d1401e168497e74289e8a552e # feat/vault-secrets-composite
               with:
                   url: ${{ secrets.VAULT_ADDR }}
-                  method: approle
-                  roleId: ${{ secrets.VAULT_ROLE_ID }}
-                  secretId: ${{ secrets.VAULT_SECRET_ID }}
+                  path: ${{ secrets.VAULT_JWT_PATH }}
+                  role: ${{ secrets.VAULT_JWT_ROLE }}
+                  jwt_audience: ${{ secrets.VAULT_JWT_AUDIENCE }}
                   secrets: |
                       secret/data/products/infrastructure-experience/ci/common AWS_ACCESS_KEY | S3_BACKUP_ACCESS_KEY;
                       secret/data/products/infrastructure-experience/ci/common AWS_SECRET_KEY | S3_BACKUP_SECRET_KEY;
@@ -226,8 +224,8 @@ jobs:
             - name: Create namespaces and secrets
               id: create-namespaces
               env:
-                  AWS_SECRET_ACCESS_KEY_ES: ${{ steps.secrets.outputs.S3_BACKUP_SECRET_KEY }}
-                  AWS_ACCESS_KEY_ES: ${{ steps.secrets.outputs.S3_BACKUP_ACCESS_KEY }}
+                  AWS_SECRET_ACCESS_KEY_ES: ${{ fromJSON(steps.secrets.outputs.secrets).S3_BACKUP_SECRET_KEY }}
+                  AWS_ACCESS_KEY_ES: ${{ fromJSON(steps.secrets.outputs.secrets).S3_BACKUP_ACCESS_KEY }}
               working-directory: ./test
               run: |
                   set -euxo pipefail
