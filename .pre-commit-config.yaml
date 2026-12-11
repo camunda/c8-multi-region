@@ -7,6 +7,20 @@ repos:
       hooks:
           - id: update-action-readmes-docker
           - id: action-pin-spacing
+          - id: trailing-whitespace
+          - id: end-of-file-fixer
+          - id: check-added-large-files
+          - id: terraform_fmt
+          - id: terraform_tflint
+          - id: actionlint
+          - id: shellcheck
+            args: [--external-sources, --source-path, .github/workflows/scripts]
+          - id: renovate-config-validator
+            args: [--strict]
+          - id: yamllint
+            args: [-c, .yamllint.yaml]
+          - id: yamlfmt
+            exclude: ^test/fixtures/teleport-affinities-tolerations\.yml$
 
     - repo: local
       hooks:
