@@ -23,12 +23,11 @@ runs:
 
         ############# Tool Installations #############
         - name: Install asdf tools with cache
-          uses: camunda/infraex-common-config/./.github/actions/asdf-install-tooling@ed4352772641c72667c907d841bb45acc206ec9c # 3.0.19
+          uses: camunda/infraex-common-config/./.github/actions/asdf-install-tooling@a1c9e88bc41e16781455ed24f4f5f25b81f21306 # infraex-common-config#692
 
         - name: Print used versions
           shell: bash
           run: |
-              asdf current
               go version
               helm version
               terraform version
