@@ -81,9 +81,11 @@ on:
         secrets:
             VAULT_ADDR:
                 required: true
-            VAULT_ROLE_ID:
+            VAULT_JWT_PATH:
                 required: true
-            VAULT_SECRET_ID:
+            VAULT_JWT_ROLE:
+                required: true
+            VAULT_JWT_AUDIENCE:
                 required: true
 
 permissions:
@@ -172,50 +174,15 @@ jobs:
               with:
                   secrets: ${{ toJSON(secrets) }}
 
-            - name: Set up Teleport
-              env:
+            - name: Set up Teleport and authenticate
+              uses: camunda/infraex-common-config/.github/actions/teleport-tbot@dc3331afc60e1798dfdd69e3c58407228b95b5f9 # feat/shared-composites
+              with:
                   # renovate: datasource=docker depName=public.ecr.aws/gravitational/teleport-ent-distroless
-                  TELEPORT_VERSION: 17.4.10
-              run: |
-                  set -euo pipefail
-                  archive="teleport-v${TELEPORT_VERSION}-linux-amd64-bin.tar.gz"
-                  curl -fsSL --retry 3 -o "$RUNNER_TEMP/$archive" "https://cdn.teleport.dev/$archive"
-                  curl -fsSL --retry 3 -o "$RUNNER_TEMP/$archive.sha256" "https://cdn.teleport.dev/$archive.sha256"
-                  (cd "$RUNNER_TEMP" && sha256sum --check "$archive.sha256")
-                  mkdir -p "$RUNNER_TEMP/teleport-bin"
-                  tar -xzf "$RUNNER_TEMP/$archive" -C "$RUNNER_TEMP/teleport-bin" --strip-components=1
-                  echo "$RUNNER_TEMP/teleport-bin" >> "$GITHUB_PATH"
-
-            - name: Authenticate with Teleport
-              env:
-                  TELEPORT_PROXY: camunda.teleport.sh:443
-                  TELEPORT_TOKEN: infra-ci-prod-github-action-infraex
-                  TELEPORT_KUBERNETES_CLUSTER: camunda-ci-eks
-                  TELEPORT_CERTIFICATE_TTL: 3h # Set a TTL for the certificate matching the job duration (worst case)
-              run: |
-                  set -euo pipefail
-                  tbot_dir="$(mktemp -d "$RUNNER_TEMP/tbot.XXXXXX")"
-                  cat > "$tbot_dir/bot-config.yaml" <<TBOT
-                  version: v2
-                  proxy_server: ${TELEPORT_PROXY}
-                  oneshot: true
-                  certificate_ttl: ${TELEPORT_CERTIFICATE_TTL}
-                  onboarding:
-                    join_method: github
-                    token: ${TELEPORT_TOKEN}
-                  storage:
-                    type: memory
-                  outputs:
-                    - type: kubernetes
-                      destination:
-                        type: directory
-                        symlinks: try-secure
-                        path: ${tbot_dir}/out
-                      kubernetes_cluster: ${TELEPORT_KUBERNETES_CLUSTER}
-                  TBOT
-                  # TELEPORT_PROXY would conflict with the proxy_server of the configuration file
-                  env -u TELEPORT_PROXY tbot start -c "$tbot_dir/bot-config.yaml"
-                  echo "KUBECONFIG=$tbot_dir/out/kubeconfig.yaml" >> "$GITHUB_ENV"
+                  version: 17.4.10
+                  proxy: camunda.teleport.sh:443
+                  token: infra-ci-prod-github-action-infraex
+                  kubernetes-cluster: camunda-ci-eks
+                  certificate-ttl: 3h # Set a TTL for the certificate matching the job duration (worst case)
 
             - name: Write kubeconfig file
               id: write-kubeconfig
@@ -244,12 +211,12 @@ jobs:
 
             - name: Import Secrets
               id: secrets
-              uses: hashicorp/vault-action@4c06c5ccf5c0761b6029f56cfb1dcf5565918a3b # v3
+              uses: camunda/infraex-common-config/.github/actions/vault-secrets@cf0cf335977ced8d1401e168497e74289e8a552e # feat/vault-secrets-composite
               with:
                   url: ${{ secrets.VAULT_ADDR }}
-                  method: approle
-                  roleId: ${{ secrets.VAULT_ROLE_ID }}
-                  secretId: ${{ secrets.VAULT_SECRET_ID }}
+                  path: ${{ secrets.VAULT_JWT_PATH }}
+                  role: ${{ secrets.VAULT_JWT_ROLE }}
+                  jwt_audience: ${{ secrets.VAULT_JWT_AUDIENCE }}
                   secrets: |
                       secret/data/products/infrastructure-experience/ci/common AWS_ACCESS_KEY | S3_BACKUP_ACCESS_KEY;
                       secret/data/products/infrastructure-experience/ci/common AWS_SECRET_KEY | S3_BACKUP_SECRET_KEY;
@@ -257,8 +224,8 @@ jobs:
             - name: Create namespaces and secrets
               id: create-namespaces
               env:
-                  AWS_SECRET_ACCESS_KEY_ES: ${{ steps.secrets.outputs.S3_BACKUP_SECRET_KEY }}
-                  AWS_ACCESS_KEY_ES: ${{ steps.secrets.outputs.S3_BACKUP_ACCESS_KEY }}
+                  AWS_SECRET_ACCESS_KEY_ES: ${{ fromJSON(steps.secrets.outputs.secrets).S3_BACKUP_SECRET_KEY }}
+                  AWS_ACCESS_KEY_ES: ${{ fromJSON(steps.secrets.outputs.secrets).S3_BACKUP_ACCESS_KEY }}
               working-directory: ./test
               run: |
                   set -euxo pipefail
