@@ -244,7 +244,7 @@ jobs:
                   cache-dependency-path: ./test/go.sum
 
             - name: Set up Teleport and authenticate
-              uses: camunda/infraex-common-config/.github/actions/teleport-tbot@dc3331afc60e1798dfdd69e3c58407228b95b5f9 # feat/shared-composites
+              uses: camunda/infraex-common-config/.github/actions/teleport-tbot@13da4175c5bc6b36e564f53ef73bd67fc10c8bc1 # feat/shared-composites
               with:
                   # renovate: datasource=custom.teleport-camunda depName=teleport
                   version: 18.11.6
