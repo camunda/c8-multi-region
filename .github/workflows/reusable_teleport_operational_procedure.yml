@@ -175,7 +175,7 @@ jobs:
                   secrets: ${{ toJSON(secrets) }}
 
             - name: Set up Teleport and authenticate
-              uses: camunda/infraex-common-config/.github/actions/teleport-tbot@13da4175c5bc6b36e564f53ef73bd67fc10c8bc1 # feat/shared-composites
+              uses: camunda/infraex-common-config/.github/actions/teleport-tbot@22dea12882f57c4d83f9b3eef71feea1c1760f2d # feat/shared-composites
               with:
                   # renovate: datasource=docker depName=public.ecr.aws/gravitational/teleport-ent-distroless
                   version: 17.4.10
