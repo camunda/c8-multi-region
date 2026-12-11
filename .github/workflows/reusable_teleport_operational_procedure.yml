@@ -230,50 +230,15 @@ jobs:
                   go-version-file: .tool-versions
                   cache-dependency-path: ./test/go.sum
 
-            - name: Set up Teleport
-              env:
+            - name: Set up Teleport and authenticate
+              uses: camunda/infraex-common-config/.github/actions/teleport-tbot@dc3331afc60e1798dfdd69e3c58407228b95b5f9 # feat/shared-composites
+              with:
                   # renovate: datasource=docker depName=public.ecr.aws/gravitational/teleport-ent-distroless
-                  TELEPORT_VERSION: 18.11.6
-              run: |
-                  set -euo pipefail
-                  archive="teleport-v${TELEPORT_VERSION}-linux-amd64-bin.tar.gz"
-                  curl -fsSL --retry 3 -o "$RUNNER_TEMP/$archive" "https://cdn.teleport.dev/$archive"
-                  curl -fsSL --retry 3 -o "$RUNNER_TEMP/$archive.sha256" "https://cdn.teleport.dev/$archive.sha256"
-                  (cd "$RUNNER_TEMP" && sha256sum --check "$archive.sha256")
-                  mkdir -p "$RUNNER_TEMP/teleport-bin"
-                  tar -xzf "$RUNNER_TEMP/$archive" -C "$RUNNER_TEMP/teleport-bin" --strip-components=1
-                  echo "$RUNNER_TEMP/teleport-bin" >> "$GITHUB_PATH"
-
-            - name: Authenticate with Teleport
-              env:
-                  TELEPORT_PROXY: camunda.teleport.sh:443
-                  TELEPORT_TOKEN: infra-ci-prod-github-action-infraex
-                  TELEPORT_KUBERNETES_CLUSTER: camunda-ci-eks
-                  TELEPORT_CERTIFICATE_TTL: 3h # Set a TTL for the certificate matching the job duration (worst case)
-              run: |
-                  set -euo pipefail
-                  tbot_dir="$(mktemp -d "$RUNNER_TEMP/tbot.XXXXXX")"
-                  cat > "$tbot_dir/bot-config.yaml" <<TBOT
-                  version: v2
-                  proxy_server: ${TELEPORT_PROXY}
-                  oneshot: true
-                  certificate_ttl: ${TELEPORT_CERTIFICATE_TTL}
-                  onboarding:
-                    join_method: github
-                    token: ${TELEPORT_TOKEN}
-                  storage:
-                    type: memory
-                  outputs:
-                    - type: kubernetes
-                      destination:
-                        type: directory
-                        symlinks: try-secure
-                        path: ${tbot_dir}/out
-                      kubernetes_cluster: ${TELEPORT_KUBERNETES_CLUSTER}
-                  TBOT
-                  # TELEPORT_PROXY would conflict with the proxy_server of the configuration file
-                  env -u TELEPORT_PROXY tbot start -c "$tbot_dir/bot-config.yaml"
-                  echo "KUBECONFIG=$tbot_dir/out/kubeconfig.yaml" >> "$GITHUB_ENV"
+                  version: 18.11.6
+                  proxy: camunda.teleport.sh:443
+                  token: infra-ci-prod-github-action-infraex
+                  kubernetes-cluster: camunda-ci-eks
+                  certificate-ttl: 3h # Set a TTL for the certificate matching the job duration (worst case)
 
             - name: Write kubeconfig file
               id: write-kubeconfig
@@ -317,7 +282,7 @@ jobs:
             - name: Import Secrets
               if: inputs.migrationEnabled == false
               id: secrets
-              uses: camunda/infraex-common-config/.github/actions/vault-secrets@06d2e7bc9c2d1c119441b2b8fd07092e9c93e873 # feat/vault-secrets-composite
+              uses: camunda/infraex-common-config/.github/actions/vault-secrets@cf0cf335977ced8d1401e168497e74289e8a552e # feat/vault-secrets-composite
               with:
                   url: ${{ secrets.VAULT_ADDR }}
                   path: ${{ secrets.VAULT_JWT_PATH }}
