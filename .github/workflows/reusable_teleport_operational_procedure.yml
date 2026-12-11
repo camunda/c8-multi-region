@@ -317,13 +317,12 @@ jobs:
             - name: Import Secrets
               if: inputs.migrationEnabled == false
               id: secrets
-              uses: hashicorp/vault-action@4c06c5ccf5c0761b6029f56cfb1dcf5565918a3b # v3
+              uses: camunda/infraex-common-config/.github/actions/vault-secrets@06d2e7bc9c2d1c119441b2b8fd07092e9c93e873 # feat/vault-secrets-composite
               with:
                   url: ${{ secrets.VAULT_ADDR }}
-                  method: jwt
                   path: ${{ secrets.VAULT_JWT_PATH }}
                   role: ${{ secrets.VAULT_JWT_ROLE }}
-                  jwtGithubAudience: ${{ secrets.VAULT_JWT_AUDIENCE }}
+                  jwt_audience: ${{ secrets.VAULT_JWT_AUDIENCE }}
                   secrets: |
                       secret/data/products/infrastructure-experience/ci/common AWS_ACCESS_KEY | S3_BACKUP_ACCESS_KEY;
                       secret/data/products/infrastructure-experience/ci/common AWS_SECRET_KEY | S3_BACKUP_SECRET_KEY;
@@ -332,8 +331,8 @@ jobs:
               if: inputs.migrationEnabled == false
               id: create-namespaces
               env:
-                  AWS_SECRET_ACCESS_KEY_ES: ${{ steps.secrets.outputs.S3_BACKUP_SECRET_KEY }}
-                  AWS_ACCESS_KEY_ES: ${{ steps.secrets.outputs.S3_BACKUP_ACCESS_KEY }}
+                  AWS_SECRET_ACCESS_KEY_ES: ${{ fromJSON(steps.secrets.outputs.secrets).S3_BACKUP_SECRET_KEY }}
+                  AWS_ACCESS_KEY_ES: ${{ fromJSON(steps.secrets.outputs.secrets).S3_BACKUP_ACCESS_KEY }}
               working-directory: ./test
               run: |
                   set -euxo pipefail
