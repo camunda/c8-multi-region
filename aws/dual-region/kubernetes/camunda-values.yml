@@ -112,4 +112,7 @@ elasticsearch:
             # Add S3 client camunda keys to the keystore
             echo "$S3_SECRET_KEY" | elasticsearch-keystore add -x s3.client.camunda.secret_key
             echo "$S3_ACCESS_KEY" | elasticsearch-keystore add -x s3.client.camunda.access_key
+            if [ -n "${S3_SESSION_TOKEN:-}" ]; then
+                echo "$S3_SESSION_TOKEN" | elasticsearch-keystore add -x s3.client.camunda.session_token
+            fi
     extraEnvVarsSecret: elasticsearch-env-secret
