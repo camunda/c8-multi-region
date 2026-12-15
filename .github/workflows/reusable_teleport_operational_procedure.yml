@@ -221,6 +221,8 @@ jobs:
 
             - name: Setup AWS and Tools
               uses: ./.github/actions/setup-aws
+              with:
+                  secrets: ${{ toJSON(secrets) }}
 
             - name: Install extra Go and use inbuilt caching
               uses: actions/setup-go@7a3fe6cf4cb3a834922a1244abfce67bcef6a0c5 # v6
