@@ -72,8 +72,6 @@ jobs:
             ############# Tool Installation ##############
             - name: Setup AWS and Tools
               uses: ./.github/actions/setup-aws
-              with:
-                  secrets: ${{ toJSON(secrets) }}
             ########### KubeConfig Generation ############
             - name: Export Cluster Name
               run: |
