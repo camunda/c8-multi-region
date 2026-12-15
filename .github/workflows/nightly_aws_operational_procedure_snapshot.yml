@@ -50,8 +50,6 @@ jobs:
             ############# Tool Installation ##############
             - name: Setup AWS and Tools
               uses: ./.github/actions/setup-aws
-              with:
-                  secrets: ${{ toJSON(secrets) }}
             ################ Env Helper ###################
             - name: Generate random cluster_name
               id: random
@@ -87,8 +85,6 @@ jobs:
             ############# Tool Installation ##############
             - name: Setup AWS and Tools
               uses: ./.github/actions/setup-aws
-              with:
-                  secrets: ${{ toJSON(secrets) }}
             ########### KubeConfig Generation ############
             - name: Export Cluster Name
               run: |
@@ -214,8 +210,6 @@ jobs:
             ############# Tool Installation ##############
             - name: Setup AWS and Tools
               uses: ./.github/actions/setup-aws
-              with:
-                  secrets: ${{ toJSON(secrets) }}
             ########### KubeConfig Generation ############
             - name: Export Cluster Name
               run: |

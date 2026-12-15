@@ -169,8 +169,6 @@ jobs:
 
             - name: Setup AWS and Tools
               uses: ./.github/actions/setup-aws
-              with:
-                  secrets: ${{ toJSON(secrets) }}
 
             - name: Set up Teleport
               uses: teleport-actions/setup@a820ebbf1bc1a496efca348ad21042d6e8df73a6 # v1
@@ -211,23 +209,31 @@ jobs:
                   } >> "$GITHUB_ENV"
 
 
-            - name: Import Secrets
-              id: secrets
-              uses: hashicorp/vault-action@4c06c5ccf5c0761b6029f56cfb1dcf5565918a3b # v3
+            - name: Assume a session limited to the backup bucket
+              uses: camunda/camunda-deployment-references/.github/actions/aws-configure-cli@dec49258efda6c336ba27adb9c68bd15578a689f # main
               with:
-                  url: ${{ secrets.VAULT_ADDR }}
-                  method: approle
-                  roleId: ${{ secrets.VAULT_ROLE_ID }}
-                  secretId: ${{ secrets.VAULT_SECRET_ID }}
-                  secrets: |
-                      secret/data/products/infrastructure-experience/ci/common AWS_ACCESS_KEY | S3_BACKUP_ACCESS_KEY;
-                      secret/data/products/infrastructure-experience/ci/common AWS_SECRET_KEY | S3_BACKUP_SECRET_KEY;
+                  aws-profile: s3-backup
+                  aws-region: eu-central-1
+                  session-policy: >-
+                      {"Version": "2012-10-17", "Statement": [{"Effect": "Allow", "Action": "s3:*",
+                      "Resource": ["arn:aws:s3:::${{ env.BACKUP_BUCKET }}", "arn:aws:s3:::${{ env.BACKUP_BUCKET }}/*"]}]}
+
+            - name: Export the backup bucket session
+              id: s3-backup
+              run: |
+                  set -euo pipefail
+                  {
+                    echo "ACCESS_KEY=$(aws configure get aws_access_key_id --profile s3-backup)"
+                    echo "SECRET_KEY=$(aws configure get aws_secret_access_key --profile s3-backup)"
+                    echo "SESSION_TOKEN=$(aws configure get aws_session_token --profile s3-backup)"
+                  } >> "$GITHUB_OUTPUT"
 
             - name: Create namespaces and secrets
               id: create-namespaces
               env:
-                  AWS_SECRET_ACCESS_KEY_ES: ${{ steps.secrets.outputs.S3_BACKUP_SECRET_KEY }}
-                  AWS_ACCESS_KEY_ES: ${{ steps.secrets.outputs.S3_BACKUP_ACCESS_KEY }}
+                  AWS_SECRET_ACCESS_KEY_ES: ${{ steps.s3-backup.outputs.SECRET_KEY }}
+                  AWS_ACCESS_KEY_ES: ${{ steps.s3-backup.outputs.ACCESS_KEY }}
+                  AWS_SESSION_TOKEN_ES: ${{ steps.s3-backup.outputs.SESSION_TOKEN }}
               working-directory: ./test
               run: |
                   set -euxo pipefail
