@@ -169,6 +169,8 @@ jobs:
 
             - name: Setup AWS and Tools
               uses: ./.github/actions/setup-aws
+              with:
+                  secrets: ${{ toJSON(secrets) }}
 
             - name: Set up Teleport
               uses: teleport-actions/setup@a820ebbf1bc1a496efca348ad21042d6e8df73a6 # v1
