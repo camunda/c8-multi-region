@@ -231,7 +231,7 @@ jobs:
                   cache-dependency-path: ./test/go.sum
 
             - name: Set up Teleport and authenticate
-              uses: camunda/infraex-common-config/.github/actions/teleport-tbot@22dea12882f57c4d83f9b3eef71feea1c1760f2d # feat/shared-composites
+              uses: camunda/infraex-common-config/.github/actions/teleport-tbot@dd458df3635e45f5b1d007877bb004d467858952 # 3.0.26
               with:
                   # renovate: datasource=docker depName=public.ecr.aws/gravitational/teleport-ent-distroless
                   version: 18.11.6
@@ -282,7 +282,7 @@ jobs:
             - name: Import Secrets
               if: inputs.migrationEnabled == false
               id: secrets
-              uses: camunda/infraex-common-config/.github/actions/vault-secrets@cf0cf335977ced8d1401e168497e74289e8a552e # feat/vault-secrets-composite
+              uses: camunda/infraex-common-config/.github/actions/vault-secrets@dd458df3635e45f5b1d007877bb004d467858952 # 3.0.26
               with:
                   url: ${{ secrets.VAULT_ADDR }}
                   path: ${{ secrets.VAULT_JWT_PATH }}

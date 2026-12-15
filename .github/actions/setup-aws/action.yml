@@ -32,7 +32,7 @@ runs:
         ################## Secrets ###################
         - name: Import Secrets
           id: secrets
-          uses: camunda/infraex-common-config/.github/actions/vault-secrets@cf0cf335977ced8d1401e168497e74289e8a552e # feat/vault-secrets-composite
+          uses: camunda/infraex-common-config/.github/actions/vault-secrets@dd458df3635e45f5b1d007877bb004d467858952 # 3.0.26
           with:
               url: ${{ fromJSON(inputs.secrets).VAULT_ADDR }}
               path: ${{ fromJSON(inputs.secrets).VAULT_JWT_PATH }}
