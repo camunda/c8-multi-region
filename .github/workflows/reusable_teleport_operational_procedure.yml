@@ -283,7 +283,7 @@ jobs:
 
             - name: Assume a session limited to the backup bucket
               if: inputs.migrationEnabled == false
-              uses: camunda/camunda-deployment-references/.github/actions/aws-configure-cli@dec49258efda6c336ba27adb9c68bd15578a689f # main
+              uses: camunda/camunda-deployment-references/.github/actions/aws-configure-cli@25d8ea7ccd9f2134a76774b0ad74f96c84fb10e9 # main
               with:
                   aws-profile: s3-backup
                   aws-region: eu-central-1
