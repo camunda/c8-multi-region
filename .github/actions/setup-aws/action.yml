@@ -35,7 +35,7 @@ runs:
 
         ################ AWS Config ##################
         - name: Configure the AWS profile
-          uses: camunda/camunda-deployment-references/.github/actions/aws-configure-cli@25d8ea7ccd9f2134a76774b0ad74f96c84fb10e9 # main
+          uses: camunda/camunda-deployment-references/.github/actions/aws-configure-cli@aecac59fee651e895540dfa51191812d73d7cdf0 # main
           with:
               aws-profile: ${{ env.AWS_PROFILE }}
               aws-region: ${{ inputs.region }}
