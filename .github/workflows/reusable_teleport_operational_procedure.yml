@@ -220,15 +220,11 @@ jobs:
                   go-version-file: .tool-versions
                   cache-dependency-path: ./test/go.sum
 
-            - name: Set up Teleport
-              uses: teleport-actions/setup@a820ebbf1bc1a496efca348ad21042d6e8df73a6 # v1
+            - name: Set up Teleport and authenticate
+              uses: camunda/infraex-common-config/.github/actions/teleport-tbot@dd458df3635e45f5b1d007877bb004d467858952 # 3.0.26
               with:
                   # renovate: datasource=docker depName=public.ecr.aws/gravitational/teleport-ent-distroless
                   version: 18.11.6
-
-            - name: Authenticate with Teleport
-              uses: teleport-actions/auth-k8s@d45dc8f8d215c23519c9d87095ac5de98796bfdc # v2
-              with:
                   proxy: camunda.teleport.sh:443
                   token: infra-ci-prod-github-action-infraex
                   kubernetes-cluster: camunda-ci-eks
