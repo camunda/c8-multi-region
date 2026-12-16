@@ -111,16 +111,6 @@ on:
                 description: Random ID used for backup name
                 value: ${{ jobs.teleport-setup.outputs.BACKUP_NAME }}
 
-        secrets:
-            VAULT_ADDR:
-                required: true
-            VAULT_JWT_PATH:
-                required: true
-            VAULT_JWT_ROLE:
-                required: true
-            VAULT_JWT_AUDIENCE:
-                required: true
-
 permissions:
     contents: read
     id-token: write
