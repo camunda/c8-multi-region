@@ -2,8 +2,9 @@
 
 ## Description
 
-A composite action to deduplicate the code.
-It's setting up the AWS CLI, the AWS profile, and minium tooling for Go and Terraform.
+Install the test tools and configure `AWS_PROFILE` with a short-lived AWS session.
+The caller must grant `id-token: write` for GitHub OIDC. See
+[Configure AWS CLI](https://github.com/camunda/camunda-deployment-references/blob/aecac59fee651e895540dfa51191812d73d7cdf0/.github/actions/aws-configure-cli/README.md).
 
 
 ## Inputs
