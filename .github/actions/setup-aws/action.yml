@@ -1,13 +1,14 @@
 ---
 name: Setup AWS and tooling
 description: |
-    A composite action to deduplicate the code.
-    It's setting up the AWS CLI, pull the required secrets, and minium tooling for Go and Terraform.
+    Install the test tools and configure `AWS_PROFILE` with a short-lived AWS session.
+    The caller must grant `id-token: write` for GitHub OIDC. See
+    [Configure AWS CLI](https://github.com/camunda/camunda-deployment-references/blob/aecac59fee651e895540dfa51191812d73d7cdf0/.github/actions/aws-configure-cli/README.md).
 
 inputs:
     secrets:
-        description: JSON wrapped secrets for easier secret passing (one can use `{{ toJSON(secrets) }}`)
-        required: true
+        description: Not used. Callers on other branches still pass it.
+        required: false
     region:
         description: Region to use for the AWS Profile
         default: eu-west-2
@@ -32,29 +33,9 @@ runs:
               helm version
               terraform version
 
-        ################## Secrets ###################
-        - name: Import Secrets
-          id: secrets
-          uses: camunda/infraex-common-config/.github/actions/vault-secrets@dd458df3635e45f5b1d007877bb004d467858952 # 3.0.26
-          with:
-              url: ${{ fromJSON(inputs.secrets).VAULT_ADDR }}
-              path: ${{ fromJSON(inputs.secrets).VAULT_JWT_PATH }}
-              role: ${{ fromJSON(inputs.secrets).VAULT_JWT_ROLE }}
-              jwt_audience: ${{ fromJSON(inputs.secrets).VAULT_JWT_AUDIENCE }}
-              export_env: 'false'
-              secrets: |
-                  secret/data/products/infrastructure-experience/ci/common AWS_ACCESS_KEY;
-                  secret/data/products/infrastructure-experience/ci/common AWS_SECRET_KEY;
-
         ################ AWS Config ##################
-        # Official action does not support profiles
-        - name: Add profile credentials to ~/.aws/credentials
-          shell: bash
-          env:
-              ACCESS_KEY_ID: ${{ fromJSON(steps.secrets.outputs.secrets).AWS_ACCESS_KEY }}
-              SECRET_ACCESS_KEY: ${{ fromJSON(steps.secrets.outputs.secrets).AWS_SECRET_KEY }}
-              REGION: ${{ inputs.region }}
-          run: |
-              aws configure set aws_access_key_id "$ACCESS_KEY_ID" --profile "$AWS_PROFILE"
-              aws configure set aws_secret_access_key "$SECRET_ACCESS_KEY" --profile "$AWS_PROFILE"
-              aws configure set region "$REGION" --profile "$AWS_PROFILE"
+        - name: Configure the AWS profile
+          uses: camunda/camunda-deployment-references/.github/actions/aws-configure-cli@aecac59fee651e895540dfa51191812d73d7cdf0 # main
+          with:
+              aws-profile: ${{ env.AWS_PROFILE }}
+              aws-region: ${{ inputs.region }}

@@ -115,16 +115,6 @@ on:
                 description: Random ID used for backup name
                 value: ${{ jobs.teleport-setup.outputs.BACKUP_NAME }}
 
-        secrets:
-            VAULT_ADDR:
-                required: true
-            VAULT_JWT_PATH:
-                required: true
-            VAULT_JWT_ROLE:
-                required: true
-            VAULT_JWT_AUDIENCE:
-                required: true
-
 permissions:
     contents: read
     id-token: write
@@ -296,25 +286,39 @@ jobs:
                   } | tee -a "$GITHUB_ENV" "$GITHUB_OUTPUT"
 
 
-            - name: Import Secrets
+            - name: Assume a session limited to the backup bucket
               if: inputs.migrationEnabled == false
-              id: secrets
-              uses: camunda/infraex-common-config/.github/actions/vault-secrets@dd458df3635e45f5b1d007877bb004d467858952 # 3.0.26
+              uses: camunda/camunda-deployment-references/.github/actions/aws-configure-cli@aecac59fee651e895540dfa51191812d73d7cdf0 # main
               with:
-                  url: ${{ secrets.VAULT_ADDR }}
-                  path: ${{ secrets.VAULT_JWT_PATH }}
-                  role: ${{ secrets.VAULT_JWT_ROLE }}
-                  jwt_audience: ${{ secrets.VAULT_JWT_AUDIENCE }}
-                  secrets: |
-                      secret/data/products/infrastructure-experience/ci/common AWS_ACCESS_KEY | S3_BACKUP_ACCESS_KEY;
-                      secret/data/products/infrastructure-experience/ci/common AWS_SECRET_KEY | S3_BACKUP_SECRET_KEY;
+                  aws-profile: s3-backup
+                  aws-region: eu-central-1
+                  session-policy: >-
+                      {"Version": "2012-10-17", "Statement": [
+                      {"Effect": "Allow", "Action": ["s3:ListBucket", "s3:GetBucketLocation",
+                      "s3:ListBucketMultipartUploads", "s3:ListBucketVersions"],
+                      "Resource": "arn:aws:s3:::${{ env.BACKUP_BUCKET }}"},
+                      {"Effect": "Allow", "Action": ["s3:GetObject", "s3:PutObject", "s3:DeleteObject",
+                      "s3:AbortMultipartUpload", "s3:ListMultipartUploadParts"],
+                      "Resource": "arn:aws:s3:::${{ env.BACKUP_BUCKET }}/*"}]}
+
+            - name: Export the backup bucket session
+              if: inputs.migrationEnabled == false
+              id: s3-backup
+              run: |
+                  set -euo pipefail
+                  {
+                    echo "ACCESS_KEY=$(aws configure get aws_access_key_id --profile s3-backup)"
+                    echo "SECRET_KEY=$(aws configure get aws_secret_access_key --profile s3-backup)"
+                    echo "SESSION_TOKEN=$(aws configure get aws_session_token --profile s3-backup)"
+                  } >> "$GITHUB_OUTPUT"
 
             - name: Create namespaces and secrets
               if: inputs.migrationEnabled == false
               id: create-namespaces
               env:
-                  AWS_SECRET_ACCESS_KEY_ES: ${{ fromJSON(steps.secrets.outputs.secrets).S3_BACKUP_SECRET_KEY }}
-                  AWS_ACCESS_KEY_ES: ${{ fromJSON(steps.secrets.outputs.secrets).S3_BACKUP_ACCESS_KEY }}
+                  AWS_SECRET_ACCESS_KEY_ES: ${{ steps.s3-backup.outputs.SECRET_KEY }}
+                  AWS_ACCESS_KEY_ES: ${{ steps.s3-backup.outputs.ACCESS_KEY }}
+                  AWS_SESSION_TOKEN_ES: ${{ steps.s3-backup.outputs.SESSION_TOKEN }}
               working-directory: ./test
               run: |
                   set -euxo pipefail
