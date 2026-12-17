@@ -112,7 +112,7 @@ jobs:
                   vault-addr: ${{ secrets.VAULT_ADDR }}
                   vault-auth-method: jwt
                   vault-jwt-path: ${{ secrets.VAULT_JWT_PATH }}
-                  vault-jwt-role: ${{ secrets.VAULT_JWT_ROLE }}
+                  vault-jwt-role: github-actions-smx-infra-extras-ci
                   vault-jwt-audience: ${{ secrets.VAULT_JWT_AUDIENCE }}
                   notify-back-on-error: 'true'
 
@@ -135,3 +135,4 @@ jobs:
                   vault_jwt_path: ${{ secrets.VAULT_JWT_PATH }}
                   vault_jwt_role: ${{ secrets.VAULT_JWT_ROLE }}
                   vault_jwt_audience: ${{ secrets.VAULT_JWT_AUDIENCE }}
+                  vault_secret_path: secret/data/products/smx/ci/slack

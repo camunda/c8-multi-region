@@ -290,3 +290,4 @@ jobs:
                   vault_jwt_path: ${{ secrets.VAULT_JWT_PATH }}
                   vault_jwt_role: ${{ secrets.VAULT_JWT_ROLE }}
                   vault_jwt_audience: ${{ secrets.VAULT_JWT_AUDIENCE }}
+                  vault_secret_path: secret/data/products/smx/ci/slack
