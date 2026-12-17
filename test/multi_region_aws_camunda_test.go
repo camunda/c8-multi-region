@@ -7,11 +7,12 @@ import (
 	"testing"
 	"time"
 
-
 	"multiregiontests/internal/helpers"
 	kubectlHelpers "multiregiontests/internal/helpers/kubectl"
 
+	http_helper "github.com/gruntwork-io/terratest/modules/http-helper"
 	"github.com/gruntwork-io/terratest/modules/k8s"
+	"github.com/gruntwork-io/terratest/modules/retry"
 	"github.com/stretchr/testify/require"
 )
 
@@ -357,24 +358,23 @@ func recreateCamundaInSecondary_8_6_plus(t *testing.T) {
 
 func setZeebeExporting(t *testing.T, action string) {
 	t.Helper()
-	tunnel := k8s.NewTunnel(&primary.KubectlNamespace, k8s.ResourceTypeService, "camunda-zeebe-gateway", 0, 9600)
-	defer tunnel.Close()
-	tunnel.ForwardPort(t)
-	url := fmt.Sprintf("http://%s/actuator/exporting/%s", tunnel.Endpoint(), action)
-
-	// Partition distribution may take a while and results in a 500 error
-	for attempt := 1; ; attempt++ {
-		res, body := helpers.HttpRequest(t, "POST", url, nil)
-		if res.StatusCode >= 200 && res.StatusCode < 210 {
-			t.Logf("[ZEEBE EXPORTERS] %s: %s", action, res.Status)
-			return
+	retry.DoWithRetry(t, action+" Zeebe exporters", 9, 30*time.Second, func() (string, error) {
+		tunnel := k8s.NewTunnel(&primary.KubectlNamespace, k8s.ResourceTypeService, "camunda-zeebe-gateway", 0, 9600)
+		defer tunnel.Close()
+		if err := tunnel.ForwardPortE(t); err != nil {
+			return "", err
 		}
-		if attempt == 10 {
-			t.Fatalf("[ZEEBE EXPORTERS] %s failed: %s: %s", action, res.Status, body)
+		url := fmt.Sprintf("http://%s/actuator/exporting/%s", tunnel.Endpoint(), action)
+		code, body, err := http_helper.HTTPDoE(t, "POST", url, nil, map[string]string{"Content-Type": "application/json"}, nil)
+		if err != nil {
+			return "", err
 		}
-		t.Logf("[ZEEBE EXPORTERS] %s returned %s, retrying...", action, res.Status)
-		time.Sleep(30 * time.Second)
-	}
+		if code < 200 || code >= 210 {
+			return "", fmt.Errorf("%s exporters: HTTP %d: %s", action, code, body)
+		}
+		t.Logf("[ZEEBE EXPORTERS] %s: %d", action, code)
+		return body, nil
+	})
 }
 
 func scaleDownWebApps(t *testing.T) {
