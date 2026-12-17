@@ -3,7 +3,7 @@
 ## Companion PRs
 
 - **Backports:** the backport action was removed. When a PR targets `main` and
-  the change applies to maintained release branches, open the backport PR(s)
+  the change applies to `stable/X.Y` branches, open the backport PR(s)
   in the same session, right away, without waiting for the merge. Open one PR
   per target branch, link it to the original PR, and review it in the same
   context as the original.
