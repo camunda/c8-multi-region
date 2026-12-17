@@ -168,7 +168,7 @@ func TestAWSDualRegFailback_8_6_plus(t *testing.T) {
 		{"TestRecreateCamundaInSecondary", func(t *testing.T) { redeployWithoutOperateTasklist(t, secondary, true) }},
 		{"TestRedeployCamundaInPrimary", func(t *testing.T) { redeployWithoutOperateTasklist(t, primary, false) }},
 		{"TestCheckC8RunningProperly", checkC8RunningProperly},
-		{"TestStopZeebeExporters", stopZeebeExporters},
+		{"TestStopZeebeExporters", func(t *testing.T) { setZeebeExporting(t, "pause") }},
 		{"TestCreateElasticBackupRepoPrimary", createElasticBackupRepoPrimary},
 		{"TestCreateElasticBackupPrimary", createElasticBackupPrimary},
 		{"TestCheckThatElasticBackupIsPresentPrimary", checkThatElasticBackupIsPresentPrimary},
@@ -177,7 +177,7 @@ func TestAWSDualRegFailback_8_6_plus(t *testing.T) {
 		{"TestRestoreElasticBackupSecondary", restoreElasticBackupSecondary},
 		{"TestCheckElasticsearchClusterHealthAfterRestore", checkElasticsearchClusterHealth},
 		{"TestEnableElasticExportersToSecondary", enableElasticExportersToSecondary},
-		{"TestStartZeebeExporters", startZeebeExporters},
+		{"TestStartZeebeExporters", func(t *testing.T) { setZeebeExporting(t, "resume") }},
 		{"TestAddSecondaryBrokers", addSecondaryBrokers},
 		{"TestRedeployC8ToEnableOperateTasklist", func(t *testing.T) { deployC8Helm(t, []string{defaultValuesYaml}) }},
 		{"TestCheckC8RunningProperly", checkC8RunningProperly},
@@ -517,56 +517,25 @@ func redeployWithoutOperateTasklist(t *testing.T, cluster helpers.Cluster, disab
 	}
 }
 
-func stopZeebeExporters(t *testing.T) {
-	t.Log("[ZEEBE EXPORTERS] Stopping Zeebe Exporters 🚀")
-
-	var output string
-	var err error
-
-	// Partition distribution may take a while and results in a 500 error
-	for i := 0; i < 10; i++ {
-		output, err = k8s.RunKubectlAndGetOutputE(t, &primary.KubectlNamespace, "exec", "camunda-elasticsearch-master-0", "--", "curl", "-i", "camunda-zeebe-gateway:9600/actuator/exporting/pause", "-XPOST")
-		if err != nil {
-			t.Fatalf("[ZEEBE EXPORTERS] Failed to pause exporters: %v", err)
-			return
-		}
-
-		if strings.Contains(output, "HTTP/1.1 20") {
-			t.Log("[ZEEBE EXPORTERS] Output contains a 20x response")
-			break
-		}
-		t.Log("[ZEEBE EXPORTERS] Pausing exporters failed, retrying...")
-		time.Sleep(30 * time.Second)
-	}
-
-	require.Contains(t, output, "HTTP/1.1 20")
-	t.Logf("[ZEEBE EXPORTERS] Paused exporters: %s", output)
-}
-
-func startZeebeExporters(t *testing.T) {
-	t.Log("[ZEEBE EXPORTERS] Starting Zeebe Exporters 🚀")
-
-	var output string
-	var err error
+func setZeebeExporting(t *testing.T, action string) {
+	t.Helper()
+	endpoint, closeFn := kubectlHelpers.NewServiceTunnelWithRetry(t, &primary.KubectlNamespace, "camunda-zeebe-gateway", 0, 9600, 5, 15*time.Second)
+	defer closeFn()
+	url := fmt.Sprintf("http://%s/actuator/exporting/%s", endpoint, action)
 
 	// Partition distribution may take a while and results in a 500 error
-	for i := 0; i < 10; i++ {
-		output, err = k8s.RunKubectlAndGetOutputE(t, &primary.KubectlNamespace, "exec", "camunda-elasticsearch-master-0", "--", "curl", "-i", "camunda-zeebe-gateway:9600/actuator/exporting/resume", "-XPOST")
-		if err != nil {
-			t.Fatalf("[ZEEBE EXPORTERS] Failed to resume exporters: %v", err)
+	for attempt := 1; ; attempt++ {
+		res, body := helpers.HttpRequest(t, http.MethodPost, url, nil)
+		if res.StatusCode >= 200 && res.StatusCode < 210 {
+			t.Logf("[ZEEBE EXPORTERS] %s: %s", action, res.Status)
 			return
 		}
-
-		if strings.Contains(output, "HTTP/1.1 20") {
-			t.Log("[ZEEBE EXPORTERS] Output contains a 20x response")
-			break
+		if attempt == 10 {
+			t.Fatalf("[ZEEBE EXPORTERS] %s failed: %s: %s", action, res.Status, body)
 		}
-		t.Log("[ZEEBE EXPORTERS] Resuming exporters failed, retrying...")
+		t.Logf("[ZEEBE EXPORTERS] %s returned %s, retrying...", action, res.Status)
 		time.Sleep(30 * time.Second)
 	}
-
-	require.Contains(t, output, "HTTP/1.1 20")
-	t.Logf("[ZEEBE EXPORTERS] Resumed exporters: %s", output)
 }
 
 func checkTheMath(t *testing.T) {
