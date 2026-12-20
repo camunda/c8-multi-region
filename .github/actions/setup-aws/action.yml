@@ -24,7 +24,7 @@ runs:
 
         ############# Tool Installations #############
         - name: Install asdf tools with cache
-          uses: camunda/infraex-common-config/./.github/actions/asdf-install-tooling@a1d7a62f44ca9230e3ee89845b50508d113f02b8 # 3.0.27
+          uses: camunda/infraex-common-config/./.github/actions/asdf-install-tooling@a8235013b841108b1466013d3451e60a0fcdd83c # 3.0.30
 
         - name: Print used versions
           shell: bash
