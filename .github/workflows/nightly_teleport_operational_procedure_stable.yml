@@ -105,7 +105,7 @@ jobs:
             - operational-procedure
         steps:
             - name: Retrigger job
-              uses: camunda/infra-global-github-actions/rerun-failed-run@f8f96d13db0451c586331a2224e5d38344c77aaf # main
+              uses: camunda/infra-global-github-actions/rerun-failed-run@bbb33d6d710c600efd80fe46fee93dc92a7e9bd1 # main
               with:
                   error-messages: |
                       PendingPodsError: Found
@@ -132,7 +132,7 @@ jobs:
         steps:
             - name: Notify in Slack in case of failure
               id: slack-notification
-              uses: camunda/infraex-common-config/.github/actions/report-failure-on-slack@a8235013b841108b1466013d3451e60a0fcdd83c # 3.0.30
+              uses: camunda/infraex-common-config/.github/actions/report-failure-on-slack@3dda2c233b13b955cd3c03319b669697f79ce303 # 3.0.32
               with:
                   vault_addr: ${{ secrets.VAULT_ADDR }}
                   vault_jwt_path: ${{ secrets.VAULT_JWT_PATH }}
